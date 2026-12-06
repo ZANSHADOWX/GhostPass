@@ -1,4 +1,6 @@
 import { CONFIG } from "./config.js";
+import { Html5Qrcode } from "html5-qrcode";
+
 import { api } from "./api.js";
 import { loadAppearance, applyAppearance } from "./settings.js";
 import {
@@ -556,13 +558,13 @@ export function initGhostPassApp() {
       resultBox.innerHTML = "";
       modal.classList.add("open");
 
-      if (typeof window.Html5Qrcode !== "function") {
+      if (typeof Html5Qrcode !== "function") {
         resultBox.classList.remove("hidden");
         resultBox.textContent = "Cargando motor de cámara, intenta de nuevo...";
         return;
       }
 
-      html5QrScanner = new window.Html5Qrcode("qr-reader");
+      html5QrScanner = new Html5Qrcode("qr-reader");
       html5QrScanner
         .start(
           { facingMode: "environment" },
