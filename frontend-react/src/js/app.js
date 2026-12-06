@@ -571,39 +571,123 @@ export function initGhostPassApp() {
           { fps: 10, qrbox: { width: 220, height: 220 } },
           (decodedText) => {
             detenerEscaner();
-            const codigo = decodedText.trim();
+            let codigo = decodedText.trim();
+            let idParsed = null;
+
+            try {
+              const parsed = JSON.parse(codigo);
+              if (parsed && parsed.id) idParsed = parsed.id;
+              if (parsed && parsed.qr) codigo = parsed.qr;
+            } catch {
+              // El código leído no es JSON, se busca como texto plano
+            }
+
             const activo = activosData.find(
-              (a) => a.codigo_qr === codigo || `GP-${a.id}` === codigo,
+              (a) =>
+                a.id === idParsed ||
+                a.codigo_qr === codigo ||
+                `GP-${a.id}` === codigo,
             );
             const trabajador = trabajadoresData.find(
-              (u) => `GP-USR-${u.id}` === codigo,
+              (u) => u.id === idParsed || `GP-USR-${u.id}` === codigo,
             );
 
             resultBox.classList.remove("hidden");
+
             if (activo) {
-              const asig = asignacionesData.find(
-                (x) => x.activo_id === activo.id && x.estado === "activa",
+              const movs = asignacionesData.filter(
+                (x) => x.activo_id === activo.id,
               );
-              const resp = asig
-                ? trabajadoresData.find((u) => u.id === asig.trabajador_id)
-                    ?.nombre
-                : "Sin asignar";
+              const movsHtml = movs.length
+                ? movs
+                    .map((m) => {
+                      const emp =
+                        trabajadoresData.find((u) => u.id === m.trabajador_id)
+                          ?.nombre ||
+                        m.trabajador_nombre ||
+                        "Trabajador";
+                      const inicio = m.fecha_asignacion
+                        ? new Date(m.fecha_asignacion).toLocaleDateString()
+                        : "Sin fecha";
+                      const fin = m.fecha_devolucion
+                        ? new Date(m.fecha_devolucion).toLocaleDateString()
+                        : m.devolucion_estimada
+                          ? `Est. ${m.devolucion_estimada}`
+                          : "En curso";
+                      return `<li style="margin-bottom:4px;"><strong>${emp}</strong> · Inicio: ${inicio} → Fin: ${fin} (<em>${m.estado}</em>)</li>`;
+                    })
+                    .join("")
+                : "<li>Sin movimientos registrados aún.</li>";
+
+              const fechaAlta = activo.created_at
+                ? new Date(activo.created_at).toLocaleDateString()
+                : "N/A";
+
               resultBox.innerHTML = `
-              <strong>Activo encontrado: ${activo.nombre}</strong><br/>
-              <span class="text-muted">Código: ${activo.codigo_qr} · Serie: ${activo.numero_serie || "N/A"}</span><br/>
-              <span>Ubicación: <strong>${activo.ubicacion || "N/A"}</strong></span><br/>
-              <span>Estado: <strong>${activo.estado.toUpperCase()}</strong> (${resp})</span>
-            `;
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.2);">
+                  <img src="/logo.png" alt="Vista Activo" style="width:52px;height:52px;border-radius:10px;object-fit:cover;background:#fff;padding:4px;" />
+                  <div>
+                    <span class="badge badge-ok">${(activo.estado || "disponible").toUpperCase()}</span>
+                    <h4 style="margin:4px 0 0 0;">${activo.nombre}</h4>
+                    <small class="text-muted">QR: ${activo.codigo_qr || "N/A"}</small>
+                  </div>
+                </div>
+                <div style="font-size:0.88rem;line-height:1.5;">
+                  <div><strong>Número de serie:</strong> ${activo.numero_serie || "N/A"}</div>
+                  <div><strong>Ubicación actual:</strong> ${activo.ubicacion || "Sin asignar"}</div>
+                  <div><strong>Valor registrado:</strong> $${Number(activo.valor || 0).toLocaleString()}</div>
+                  <div><strong>Fecha de registro:</strong> ${fechaAlta}</div>
+                </div>
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
+                  <strong style="font-size:0.85rem;">Historial de Movimientos (Inicio → Fin):</strong>
+                  <ul style="margin:6px 0 0 16px;padding:0;font-size:0.82rem;">${movsHtml}</ul>
+                </div>
+              `;
             } else if (trabajador) {
+              const movs = asignacionesData.filter(
+                (x) => x.trabajador_id === trabajador.id,
+              );
+              const movsHtml = movs.length
+                ? movs
+                    .map((m) => {
+                      const actNom =
+                        activosData.find((a) => a.id === m.activo_id)?.nombre ||
+                        m.activo_nombre ||
+                        "Activo";
+                      const inicio = m.fecha_asignacion
+                        ? new Date(m.fecha_asignacion).toLocaleDateString()
+                        : "Sin fecha";
+                      const fin = m.fecha_devolucion
+                        ? new Date(m.fecha_devolucion).toLocaleDateString()
+                        : "En posesión";
+                      return `<li style="margin-bottom:4px;"><strong>${actNom}</strong> · Inicio: ${inicio} → Fin: ${fin} (<em>${m.estado}</em>)</li>`;
+                    })
+                    .join("")
+                : "<li>Sin activos asignados actualmente.</li>";
+
               resultBox.innerHTML = `
-              <strong>Trabajador: ${trabajador.nombre}</strong><br/>
-              <span class="text-muted">Rol: ${trabajador.rol} · ${trabajador.correo}</span><br/>
-              <span>Estado: <strong>${trabajador.activo ? "ACTIVO" : "INACTIVO"}</strong></span>
-            `;
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.2);">
+                  <img src="/logo.png" alt="Credencial" style="width:52px;height:52px;border-radius:10px;object-fit:cover;background:#fff;padding:4px;" />
+                  <div>
+                    <span class="badge badge-ok">${trabajador.activo ? "PERSONAL ACTIVO" : "INACTIVO"}</span>
+                    <h4 style="margin:4px 0 0 0;">${trabajador.nombre}</h4>
+                    <small class="text-muted">Rol: ${trabajador.rol.toUpperCase()}</small>
+                  </div>
+                </div>
+                <div style="font-size:0.88rem;line-height:1.5;">
+                  <div><strong>Correo:</strong> ${trabajador.correo}</div>
+                  <div><strong>ID Sistema:</strong> ${trabajador.id}</div>
+                </div>
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
+                  <strong style="font-size:0.85rem;">Historial de Equipos Asignados (Inicio → Fin):</strong>
+                  <ul style="margin:6px 0 0 16px;padding:0;font-size:0.82rem;">${movsHtml}</ul>
+                </div>
+              `;
             } else {
               resultBox.innerHTML = `<strong>Código leído:</strong> ${codigo}<br/><span class="text-muted">No coincide con un activo o trabajador registrado.</span>`;
             }
           },
+
           () => {},
         )
         .catch((err) => {
