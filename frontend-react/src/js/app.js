@@ -533,6 +533,92 @@ export function initGhostPassApp() {
       if (toggleEl.checked) evaluar();
     });
   }
+  let html5QrScanner = null;
+
+  function detenerEscaner() {
+    if (html5QrScanner) {
+      html5QrScanner
+        .stop()
+        .then(() => {
+          html5QrScanner.clear();
+          html5QrScanner = null;
+        })
+        .catch(() => {});
+    }
+  }
+
+  const btnEscaner = document.getElementById("qa-escaner");
+  if (btnEscaner) {
+    btnEscaner.addEventListener("click", () => {
+      const modal = document.getElementById("scanner-modal");
+      const resultBox = document.getElementById("scan-result-box");
+      resultBox.classList.add("hidden");
+      resultBox.innerHTML = "";
+      modal.classList.add("open");
+
+      if (typeof window.Html5Qrcode !== "function") {
+        resultBox.classList.remove("hidden");
+        resultBox.textContent = "Cargando motor de cámara, intenta de nuevo...";
+        return;
+      }
+
+      html5QrScanner = new window.Html5Qrcode("qr-reader");
+      html5QrScanner
+        .start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            detenerEscaner();
+            const codigo = decodedText.trim();
+            const activo = activosData.find(
+              (a) => a.codigo_qr === codigo || `GP-${a.id}` === codigo,
+            );
+            const trabajador = trabajadoresData.find(
+              (u) => `GP-USR-${u.id}` === codigo,
+            );
+
+            resultBox.classList.remove("hidden");
+            if (activo) {
+              const asig = asignacionesData.find(
+                (x) => x.activo_id === activo.id && x.estado === "activa",
+              );
+              const resp = asig
+                ? trabajadoresData.find((u) => u.id === asig.trabajador_id)
+                    ?.nombre
+                : "Sin asignar";
+              resultBox.innerHTML = `
+              <strong>Activo encontrado: ${activo.nombre}</strong><br/>
+              <span class="text-muted">Código: ${activo.codigo_qr} · Serie: ${activo.numero_serie || "N/A"}</span><br/>
+              <span>Ubicación: <strong>${activo.ubicacion || "N/A"}</strong></span><br/>
+              <span>Estado: <strong>${activo.estado.toUpperCase()}</strong> (${resp})</span>
+            `;
+            } else if (trabajador) {
+              resultBox.innerHTML = `
+              <strong>Trabajador: ${trabajador.nombre}</strong><br/>
+              <span class="text-muted">Rol: ${trabajador.rol} · ${trabajador.correo}</span><br/>
+              <span>Estado: <strong>${trabajador.activo ? "ACTIVO" : "INACTIVO"}</strong></span>
+            `;
+            } else {
+              resultBox.innerHTML = `<strong>Código leído:</strong> ${codigo}<br/><span class="text-muted">No coincide con un activo o trabajador registrado.</span>`;
+            }
+          },
+          () => {},
+        )
+        .catch((err) => {
+          resultBox.classList.remove("hidden");
+          resultBox.textContent =
+            "Permite el acceso a la cámara en tu dispositivo: " + err;
+        });
+    });
+  }
+
+  const btnCerrarScanner = document.getElementById("btn-cerrar-scanner");
+  if (btnCerrarScanner) {
+    btnCerrarScanner.addEventListener("click", () => {
+      detenerEscaner();
+      document.getElementById("scanner-modal").classList.remove("open");
+    });
+  }
 
   initConfiguracion();
   syncAccessScreens();

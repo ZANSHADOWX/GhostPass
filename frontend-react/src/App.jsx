@@ -37,7 +37,6 @@ export default function App() {
           </form>
         </div>
       </section>
-
       <section id="screen-login" className="auth-screen hidden">
         <div className="auth-card">
           <div className="brand-badge">
@@ -83,7 +82,6 @@ export default function App() {
           </form>
         </div>
       </section>
-
       <div id="screen-app" className="app-shell hidden">
         <aside className="sidebar">
           <div className="sidebar-top">
@@ -209,6 +207,10 @@ export default function App() {
                   <i data-lucide="zap"></i> Accesos rápidos
                 </h3>
                 <div className="quick-grid">
+                  <button id="qa-escaner" className="btn btn-primary quick-btn">
+                    <i data-lucide="scan-line"></i>
+                    <span>Escanear QR</span>
+                  </button>
                   <button
                     id="qa-historial"
                     className="btn btn-secondary quick-btn"
@@ -812,7 +814,6 @@ export default function App() {
           </button>
         </nav>
       </div>
-
       <div id="qr-modal" className="modal-backdrop">
         <div className="modal-box qr-card-preview">
           <div className="qr-card-badge" id="qr-modal-badge">
@@ -847,6 +848,34 @@ export default function App() {
             style={{ marginTop: "8px" }}
           >
             Cerrar tarjeta
+          </button>
+        </div>
+      </div>{" "}
+      <div id="scanner-modal" className="modal-backdrop">
+        <div className="modal-box qr-card-preview">
+          <div className="qr-card-badge">ESCÁNER DE CÁMARA</div>
+          <h3>Escanea una Tarjeta QR</h3>
+          <div
+            id="qr-reader"
+            style={{
+              width: "100%",
+              margin: "12px 0",
+              borderRadius: "10px",
+              overflow: "hidden",
+            }}
+          ></div>
+          <div
+            id="scan-result-box"
+            className="card hidden"
+            style={{ textAlign: "left", marginTop: "10px", padding: "12px" }}
+          ></div>
+          <button
+            id="btn-cerrar-scanner"
+            type="button"
+            className="btn btn-secondary btn-block"
+            style={{ marginTop: "10px" }}
+          >
+            Cerrar Escáner
           </button>
         </div>
       </div>
