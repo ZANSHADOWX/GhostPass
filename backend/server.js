@@ -36,7 +36,8 @@ app.get("/api/dashboard", async (req, res) => {
 
     let qTotal = supabase
       .from("activos")
-      .select("*", { count: "exact", head: true });
+      .select("*", { count: "exact", head: true })
+      .neq("estado", "baja");
     if (licencia_id) qTotal = qTotal.eq("licencia_id", licencia_id);
     const { count: total_activos, error: e1 } = await qTotal;
     if (e1) throw e1;
