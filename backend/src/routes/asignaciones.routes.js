@@ -133,7 +133,7 @@ router.put("/:id/devolver", async (req, res) => {
       .from("asignaciones")
       .update({
         estado: "devuelta",
-        devolucion_real: req.body.devolucion_real || new Date().toISOString(),
+        devolucion_real: req.body?.devolucion_real || new Date().toISOString(),
       })
       .eq("id", req.params.id);
 
