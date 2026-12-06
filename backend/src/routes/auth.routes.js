@@ -1,7 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { v4: uuidv4 } = require("uuid");
+const { randomUUID: uuidv4 } = require("crypto");
 const supabase = require("../config/db");
 const { registrarAuditoria } = require("../middlewares/auth");
 
@@ -18,11 +18,9 @@ router.post("/register", async (req, res) => {
       rol = "trabajador",
     } = req.body;
     if (!licencia_id || !nombre || !correo || !password) {
-      return res
-        .status(400)
-        .json({
-          error: "licencia_id, nombre, correo y password son obligatorios",
-        });
+      return res.status(400).json({
+        error: "licencia_id, nombre, correo y password son obligatorios",
+      });
     }
 
     const { data: dup, error: dupError } = await supabase
