@@ -260,7 +260,12 @@ export function initGhostPassApp() {
       renderActivosFiltrados();
       renderTrabajadoresFiltrados();
       poblarSelectoresAsignacion();
-      renderHistorialesTables(asignacionesData);
+      renderHistorialesTables(asignacionesData, {
+        onDevolver: async (asigId) => {
+          await api.devolverAsignacion(asigId);
+          cargarTodo();
+        },
+      });
       renderReportesTabla(incidentesData);
       renderMensajesLista(mensajesLocales);
       refreshIcons();
@@ -598,6 +603,11 @@ export function initGhostPassApp() {
               const movs = asignacionesData.filter(
                 (x) => x.activo_id === activo.id,
               );
+              const asigActiva = movs.find((x) => x.estado === "activa");
+
+              const fmt = (d) =>
+                d ? new Date(d).toLocaleDateString() : "Sin fecha";
+
               const movsHtml = movs.length
                 ? movs
                     .map((m) => {
@@ -606,28 +616,52 @@ export function initGhostPassApp() {
                           ?.nombre ||
                         m.trabajador_nombre ||
                         "Trabajador";
-                      const inicio = m.fecha_asignacion
-                        ? new Date(m.fecha_asignacion).toLocaleDateString()
-                        : "Sin fecha";
+                      const inicio = fmt(m.fecha_asignacion || m.created_at);
                       const fin = m.fecha_devolucion
-                        ? new Date(m.fecha_devolucion).toLocaleDateString()
+                        ? fmt(m.fecha_devolucion)
                         : m.devolucion_estimada
-                          ? `Est. ${m.devolucion_estimada}`
+                          ? `Est. ${fmt(m.devolucion_estimada)}`
                           : "En curso";
                       return `<li style="margin-bottom:4px;"><strong>${emp}</strong> · Inicio: ${inicio} → Fin: ${fin} (<em>${m.estado}</em>)</li>`;
                     })
                     .join("")
                 : "<li>Sin movimientos registrados aún.</li>";
 
-              const fechaAlta = activo.created_at
-                ? new Date(activo.created_at).toLocaleDateString()
-                : "N/A";
+              const accionRapidaHtml = asigActiva
+                ? `
+                  <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+                    <button id="btn-scan-devolver" type="button" class="btn btn-primary btn-block">
+                      Registrar Devolución Ahora
+                    </button>
+                  </div>
+                `
+                : `
+                  <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+                    <label style="font-size:0.85rem;display:block;margin-bottom:6px;">
+                      <strong>Prestar equipo a trabajador:</strong>
+                      <select id="scan-select-trabajador" class="select" style="margin-top:4px;">
+                        <option value="">Selecciona trabajador...</option>
+                        ${trabajadoresData
+                          .filter((u) => u.activo)
+                          .map(
+                            (u) =>
+                              `<option value="${u.id}">${u.nombre} (${u.rol})</option>`,
+                          )
+                          .join("")}
+                      </select>
+                    </label>
+                    <input id="scan-devolucion-est" class="input" type="date" style="margin-bottom:8px;" />
+                    <button id="btn-scan-prestar" type="button" class="btn btn-primary btn-block">
+                      Asignar Equipo Ahora
+                    </button>
+                  </div>
+                `;
 
               resultBox.innerHTML = `
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,0.2);">
                   <img src="/logo.png" alt="Vista Activo" style="width:52px;height:52px;border-radius:10px;object-fit:cover;background:#fff;padding:4px;" />
                   <div>
-                    <span class="badge badge-ok">${(activo.estado || "disponible").toUpperCase()}</span>
+                    <span class="badge ${asigActiva ? "badge-warn" : "badge-ok"}">${(activo.estado || "disponible").toUpperCase()}</span>
                     <h4 style="margin:4px 0 0 0;">${activo.nombre}</h4>
                     <small class="text-muted">QR: ${activo.codigo_qr || "N/A"}</small>
                   </div>
@@ -636,13 +670,54 @@ export function initGhostPassApp() {
                   <div><strong>Número de serie:</strong> ${activo.numero_serie || "N/A"}</div>
                   <div><strong>Ubicación actual:</strong> ${activo.ubicacion || "Sin asignar"}</div>
                   <div><strong>Valor registrado:</strong> $${Number(activo.valor || 0).toLocaleString()}</div>
-                  <div><strong>Fecha de registro:</strong> ${fechaAlta}</div>
+                  <div><strong>Fecha de registro:</strong> ${fmt(activo.created_at)}</div>
                 </div>
                 <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);">
                   <strong style="font-size:0.85rem;">Historial de Movimientos (Inicio → Fin):</strong>
                   <ul style="margin:6px 0 0 16px;padding:0;font-size:0.82rem;">${movsHtml}</ul>
                 </div>
+                ${accionRapidaHtml}
               `;
+
+              const btnDevolverScan =
+                document.getElementById("btn-scan-devolver");
+              if (btnDevolverScan && asigActiva) {
+                btnDevolverScan.addEventListener("click", async () => {
+                  btnDevolverScan.disabled = true;
+                  btnDevolverScan.textContent = "Procesando devolución...";
+                  await api.devolverAsignacion(asigActiva.id);
+                  await cargarTodo();
+                  document
+                    .getElementById("scanner-modal")
+                    .classList.remove("open");
+                });
+              }
+
+              const btnPrestarScan =
+                document.getElementById("btn-scan-prestar");
+              if (btnPrestarScan) {
+                btnPrestarScan.addEventListener("click", async () => {
+                  const trabId = document.getElementById(
+                    "scan-select-trabajador",
+                  )?.value;
+                  const devEst =
+                    document.getElementById("scan-devolucion-est")?.value ||
+                    null;
+                  if (!trabId) return;
+                  btnPrestarScan.disabled = true;
+                  btnPrestarScan.textContent = "Asignando...";
+                  await api.createAsignacion({
+                    activo_id: activo.id,
+                    trabajador_id: trabId,
+                    entregado_por: sesion?.usuario?.id || null,
+                    devolucion_estimada: devEst,
+                  });
+                  await cargarTodo();
+                  document
+                    .getElementById("scanner-modal")
+                    .classList.remove("open");
+                });
+              }
             } else if (trabajador) {
               const movs = asignacionesData.filter(
                 (x) => x.trabajador_id === trabajador.id,
