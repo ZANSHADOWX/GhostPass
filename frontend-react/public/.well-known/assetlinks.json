@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.frontend_react_flax_nine.twa",
+        "sha256_cert_fingerprints": ["F6:B3:91:30:65:CE:DE:E5:81:3D:75:69:F7:79:77:E7:C4:D4:E2:5A:50:46:81:B3:18:A4:F8:9A:E6:F5:E7:11"]
+      }
+    }]
