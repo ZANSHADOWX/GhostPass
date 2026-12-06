@@ -81,6 +81,40 @@ export function renderActivosTable(activos, { onQr, onDelete }) {
   refreshIcons();
 }
 
+export function renderTrabajadoresTable(trabajadores, { onQr }) {
+  const tbody = document.getElementById("tabla-trabajadores");
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    trabajadores
+      .map(
+        (u) => `
+      <tr>
+        <td><strong>${u.nombre}</strong></td>
+        <td>${u.correo}</td>
+        <td>${u.rol}</td>
+        <td><span class="badge ${u.activo ? "badge-ok" : "badge-warn"}">${u.activo ? "Activo" : "Inactivo"}</span></td>
+        <td>
+          <div class="action-group">
+            <button class="btn btn-sm" data-qr-usr="${u.id}">
+              <i data-lucide="qr-code"></i>
+              <span>Tarjeta QR</span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `,
+      )
+      .join("") ||
+    '<tr><td colspan="5" class="text-muted">No hay trabajadores registrados.</td></tr>';
+
+  tbody.querySelectorAll("[data-qr-usr]").forEach((btn) => {
+    btn.addEventListener("click", () => onQr(btn.dataset.qrUsr));
+  });
+
+  refreshIcons();
+}
+
 export function renderHistorialesTables(
   asignaciones = [],
   { onDevolver } = {},
