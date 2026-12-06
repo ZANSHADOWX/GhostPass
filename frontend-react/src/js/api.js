@@ -33,7 +33,10 @@ export const api = {
   createAsignacion: (body) =>
     request("/asignaciones", { method: "POST", body: JSON.stringify(body) }),
   devolverAsignacion: (id) =>
-    request(`/asignaciones/${id}/devolver`, { method: "PUT" }),
+    request(`/asignaciones/${id}/devolver`, {
+      method: "PUT",
+      body: JSON.stringify({}),
+    }),
   getIncidentes: () => request("/incidentes"),
   createIncidente: (body) =>
     request("/incidentes", { method: "POST", body: JSON.stringify(body) }),
