@@ -37,21 +37,68 @@ export function renderAlertas(incidentes) {
     )
     .join("");
 }
+export function getGhostBadgeHtml(estado) {
+  const est = (estado || "disponible").toLowerCase();
+  if (est === "disponible") {
+    return `<span class="ghost-inline-badge badge-ok" title="Disponible y tranquilo">
+      <svg class="ghost-float" width="18" height="18" viewBox="0 0 64 64" fill="none">
+        <path d="M16 30C16 18.954 23.163 10 32 10C40.837 10 48 18.954 48 30V50L42.5 45.5L37.5 51L32 45.5L26.5 51L21.5 45.5L16 50V30Z" fill="#070d19" stroke="#00f0ff" stroke-width="4"/>
+        <circle cx="26" cy="27" r="3" fill="#00f0ff"/><circle cx="38" cy="27" r="3" fill="#00f0ff"/>
+      </svg>
+      <span>Disponible</span>
+    </span>`;
+  }
+  if (est === "asignado") {
+    return `<span class="ghost-inline-badge badge-warn" title="Asignado / En ruta">
+      <svg class="ghost-patrol" width="18" height="18" viewBox="0 0 64 64" fill="none">
+        <path d="M16 30C16 18.954 23.163 10 32 10C40.837 10 48 18.954 48 30V50L42.5 45.5L37.5 51L32 45.5L26.5 51L21.5 45.5L16 50V30Z" fill="#070d19" stroke="#f59e0b" stroke-width="4"/>
+        <rect x="22" y="25" width="7" height="4" rx="1.5" fill="#f59e0b"/><rect x="35" y="25" width="7" height="4" rx="1.5" fill="#f59e0b"/>
+      </svg>
+      <span>Asignado</span>
+    </span>`;
+  }
+  return `<span class="ghost-inline-badge" style="background:rgba(239,68,68,0.16);color:#ef4444;" title="Perdido / Alerta">
+    <svg class="ghost-alert" width="18" height="18" viewBox="0 0 64 64" fill="none">
+      <path d="M16 30C16 18.954 23.163 10 32 10C40.837 10 48 18.954 48 30V50L42.5 45.5L37.5 51L32 45.5L26.5 51L21.5 45.5L16 50V30Z" fill="#070d19" stroke="#ef4444" stroke-width="4"/>
+      <path d="M23 24L29 29M29 24L23 29M35 24L41 29M41 24L35 29" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <span>${est.toUpperCase()}</span>
+  </span>`;
+}
 
-export function renderActivosTable(activos, { onQr, onDelete }) {
+export function renderActivosTable(
+  activos,
+  { onQr, onDelete, onChangeEstado },
+) {
   const tbody = document.getElementById("tabla-activos");
   if (!tbody) return;
 
+  const ordenEstados = ["disponible", "asignado", "perdido", "mantenimiento"];
+
   tbody.innerHTML =
     activos
-      .map(
-        (a) => `
+      .map((a) => {
+        const idx = ordenEstados.indexOf(
+          (a.estado || "disponible").toLowerCase(),
+        );
+        const siguiente = ordenEstados[(idx + 1) % ordenEstados.length];
+        return `
       <tr>
         <td><code>${a.codigo_qr || "-"}</code></td>
         <td><strong>${a.nombre}</strong></td>
         <td>${a.numero_serie || "-"}</td>
         <td>${a.ubicacion || "-"}</td>
-        <td><span class="badge ${a.estado === "disponible" ? "badge-ok" : "badge-warn"}">${a.estado}</span></td>
+        <td>
+          <button
+            type="button"
+            class="ghost-state-btn"
+            data-cycle-estado="${a.id}"
+            data-next-estado="${siguiente}"
+            title="Haz clic para cambiar estado a: ${siguiente.toUpperCase()}"
+          >
+            ${getGhostBadgeHtml(a.estado)}
+          </button>
+        </td>
         <td>
           <div class="action-group">
             <button class="btn btn-sm" data-qr-activo="${a.id}">
@@ -65,10 +112,16 @@ export function renderActivosTable(activos, { onQr, onDelete }) {
           </div>
         </td>
       </tr>
-    `,
-      )
+    `;
+      })
       .join("") ||
     '<tr><td colspan="6" class="text-muted">No hay activos registrados.</td></tr>';
+
+  tbody.querySelectorAll("[data-cycle-estado]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      onChangeEstado?.(btn.dataset.cycleEstado, btn.dataset.nextEstado),
+    );
+  });
 
   tbody.querySelectorAll("[data-qr-activo]").forEach((btn) => {
     btn.addEventListener("click", () => onQr(btn.dataset.qrActivo));

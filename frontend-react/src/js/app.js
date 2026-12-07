@@ -25,6 +25,7 @@ import {
   renderHistorialesTables,
   renderMensajesLista,
   renderReportesTabla,
+  getGhostBadgeHtml,
 } from "./ui.js";
 
 let initialized = false;
@@ -54,6 +55,10 @@ export function initGhostPassApp() {
   }
 
   function syncAccessScreens() {
+    document.body.classList.toggle(
+      "role-empleado",
+      sesion?.usuario?.rol === "empleado",
+    );
     const screenLic = document.getElementById("screen-licencia");
     const screenLogin = document.getElementById("screen-login");
     const screenApp = document.getElementById("screen-app");
@@ -86,6 +91,54 @@ export function initGhostPassApp() {
   }
 
   // Solo valida una licencia SaaS existente (no crea licencias desde el inicio)
+  const tabEmp = document.getElementById("tab-login-empleado");
+  const tabAdm = document.getElementById("tab-login-admin");
+
+  const formEmp = document.getElementById("form-login-empleado");
+  const formLic = document.getElementById("form-licencia-acceso");
+
+  if (tabEmp && tabAdm && formEmp && formLic) {
+    tabEmp.addEventListener("click", () => {
+      formEmp.classList.remove("hidden");
+      formLic.classList.add("hidden");
+      tabEmp.classList.remove("btn-secondary");
+      tabAdm.classList.add("btn-secondary");
+    });
+
+    tabAdm.addEventListener("click", () => {
+      formLic.classList.remove("hidden");
+      formEmp.classList.add("hidden");
+      tabAdm.classList.remove("btn-secondary");
+      tabEmp.classList.add("btn-secondary");
+    });
+  }
+
+  if (formEmp) {
+    formEmp.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("auth-msg");
+      const correo = document.getElementById("emp-correo")?.value.trim();
+      const pin = document.getElementById("emp-pin")?.value.trim();
+      try {
+        if (msgEl) msgEl.textContent = "Verificando acceso de empleado...";
+        const res = await api.loginEmpleado({ correo, pin });
+        licencia = res.licencia;
+        sesion = {
+          token: "empleado-session",
+          usuario: res.usuario,
+          modo: "empleado",
+        };
+        localStorage.setItem(CONFIG.KEYS.LICENSE, JSON.stringify(licencia));
+        localStorage.setItem(CONFIG.KEYS.SESSION, JSON.stringify(sesion));
+        if (msgEl) msgEl.textContent = "";
+        syncAccessScreens();
+        cargarTodo();
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err.message || "Error al iniciar sesión";
+      }
+    });
+  }
+
   document
     .getElementById("form-licencia-acceso")
     .addEventListener("submit", async (e) => {
@@ -269,6 +322,31 @@ export function initGhostPassApp() {
       renderReportesTabla(incidentesData);
       renderMensajesLista(mensajesLocales);
       refreshIcons();
+      const cardMisEquipos = document.getElementById("card-mis-equipos");
+      const listaMisEquipos = document.getElementById("lista-mis-equipos");
+      if (cardMisEquipos && listaMisEquipos) {
+        if (sesion?.usuario?.rol === "empleado") {
+          cardMisEquipos.classList.remove("hidden");
+          const mios = asignacionesData.filter(
+            (a) =>
+              a.trabajador_id === sesion.usuario.id && a.estado === "activa",
+          );
+          listaMisEquipos.innerHTML = mios.length
+            ? mios
+                .map(
+                  (m) => `
+                  <div class="alert-box" style="margin-bottom:8px;">
+                    <strong>${m.activos?.nombre || m.activo_nombre || "Equipo"}</strong>
+                    · Entrega: ${m.fecha_asignacion ? new Date(m.fecha_asignacion).toLocaleDateString() : "N/A"}
+                    · Devolución est.: <strong>${m.devolucion_estimada ? new Date(m.devolucion_estimada).toLocaleDateString() : "Sin límite"}</strong>
+                  </div>`,
+                )
+                .join("")
+            : '<p class="text-muted">No tienes equipos asignados actualmente.</p>';
+        } else {
+          cardMisEquipos.classList.add("hidden");
+        }
+      }
     } catch (err) {
       console.error("Error al cargar datos:", err.message);
     }
@@ -305,9 +383,40 @@ export function initGhostPassApp() {
         await api.deleteActivo(id);
         cargarTodo();
       },
+      onChangeEstado: async (id, nuevoEstado) => {
+        await api.updateActivo(id, { estado: nuevoEstado });
+        cargarTodo();
+      },
     });
+    const gridEmp = document.getElementById("grid-activos-empleado");
+    if (gridEmp) {
+      if (sesion?.usuario?.rol === "empleado") {
+        gridEmp.classList.remove("hidden");
+        gridEmp.innerHTML = filtrados.length
+          ? filtrados
+              .map(
+                (a) => `
+              <div class="empleado-asset-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <small class="text-muted"><code>${a.codigo_qr || "SIN-QR"}</code></small>
+                    <h4 style="margin:4px 0 0 0;">${a.nombre}</h4>
+                  </div>
+                  ${getGhostBadgeHtml(a.estado)}
+                </div>
+                <div style="font-size:0.85rem;color:#94a3b8;line-height:1.5;">
+                  <div><strong>Ubicación:</strong> ${a.ubicacion || "Almacén"}</div>
+                  <div><strong>Serie:</strong> ${a.numero_serie || "N/A"}</div>
+                </div>
+              </div>`,
+              )
+              .join("")
+          : '<p class="text-muted">No hay equipos que coincidan con tu búsqueda.</p>';
+      } else {
+        gridEmp.classList.add("hidden");
+      }
+    }
   }
-
   function renderTrabajadoresFiltrados() {
     const filtro = (
       document.getElementById("buscar-trabajador-input")?.value || ""
@@ -759,7 +868,45 @@ export function initGhostPassApp() {
                 </div>
               `;
             } else {
-              resultBox.innerHTML = `<strong>Código leído:</strong> ${codigo}<br/><span class="text-muted">No coincide con un activo o trabajador registrado.</span>`;
+              resultBox.innerHTML = `
+              <div style="margin-bottom:8px;">
+                <span class="badge badge-warn">QR NUEVO DETECTADO</span>
+                <h4 style="margin:6px 0 2px 0;">Registrar equipo con este QR</h4>
+                <small class="text-muted">Código: <code>${codigo}</code></small>
+              </div>
+              <div class="stack-form" style="gap:8px;margin-top:8px;">
+                <input id="scan-new-nombre" class="input" placeholder="Nombre del equipo (ej. Taladro Bosch)" />
+                <input id="scan-new-serie" class="input" placeholder="Número de serie (opcional)" />
+                <input id="scan-new-ubicacion" class="input" placeholder="Ubicación (ej. Almacén B)" />
+                <button id="btn-scan-crear-activo" type="button" class="btn btn-primary btn-block">
+                  Guardar Nuevo Activo con este QR
+                </button>
+              </div>
+            `;
+              document
+                .getElementById("btn-scan-crear-activo")
+                ?.addEventListener("click", async () => {
+                  const nombre = document
+                    .getElementById("scan-new-nombre")
+                    ?.value.trim();
+                  if (!nombre) return;
+                  await api.createActivo({
+                    nombre,
+                    codigo_qr: codigo,
+                    numero_serie:
+                      document.getElementById("scan-new-serie")?.value.trim() ||
+                      null,
+                    ubicacion:
+                      document
+                        .getElementById("scan-new-ubicacion")
+                        ?.value.trim() || "Almacén General",
+                    estado: "disponible",
+                  });
+                  await cargarTodo();
+                  document
+                    .getElementById("scanner-modal")
+                    .classList.remove("open");
+                });
             }
           },
 

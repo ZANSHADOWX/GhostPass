@@ -225,5 +225,49 @@ router.delete("/usuarios/:id", async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+// Acceso seguro para Empleados (Correo + PIN) sin pedir Licencia
+router.post("/login-empleado", async (req, res) => {
+  try {
+    const { correo, pin } = req.body || {};
+    if (!correo || !pin) {
+      return res
+        .status(400)
+        .json({ ok: false, error: "Ingresa tu correo y PIN de acceso" });
+    }
+
+    const { data: usuario, error } = await supabase
+      .from("usuarios")
+      .select("*, licencias(*)")
+      .ilike("correo", correo.trim())
+      .eq("pin", String(pin).trim())
+      .eq("activo", true)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!usuario) {
+      return res.status(401).json({
+        ok: false,
+        error: "Correo o PIN incorrecto, o usuario inactivo",
+      });
+    }
+
+    return res.json({
+      ok: true,
+      usuario: {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        correo: usuario.correo,
+        rol: "empleado",
+        licencia_id: usuario.licencia_id,
+      },
+      licencia: usuario.licencias || {
+        id: usuario.licencia_id,
+        empresa: "Empresa",
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
 
 module.exports = router;

@@ -18,6 +18,12 @@ export const api = {
     request("/licencias", { method: "POST", body: JSON.stringify(body) }),
   loginAdmin: (body) =>
     request("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+  loginEmpleado: (body) =>
+    request("/auth/login-empleado", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
   registerUsuario: (body) =>
     request("/auth/register", { method: "POST", body: JSON.stringify(body) }),
   getUsuarios: (licenciaId = "") =>

@@ -1,3 +1,4 @@
+import GhostMascot from "./components/GhostMascot";
 import { useEffect } from "react";
 import { initGhostPassApp } from "./js/app.js";
 
@@ -10,6 +11,12 @@ export default function App() {
     <>
       <section id="screen-licencia" className="auth-screen">
         <div className="auth-card">
+          <img
+            src="/logo-dark.png"
+            alt="GhostPass"
+            className="brand-logo-img"
+          />
+
           <div className="brand-badge">
             <i data-lucide="shield-check"></i>
             <span>GhostPass SaaS</span>
@@ -18,7 +25,54 @@ export default function App() {
           <p className="text-muted">
             Ingresa el ID de la licencia SaaS asignada a tu organización.
           </p>
-          <form id="form-licencia-acceso" className="stack-form">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "8px",
+              marginBottom: "14px",
+            }}
+          >
+            <button id="tab-login-empleado" type="button" className="btn">
+              Soy Empleado
+            </button>
+            <button
+              id="tab-login-admin"
+              type="button"
+              className="btn btn-secondary"
+            >
+              Administrador
+            </button>
+          </div>
+
+          <form id="form-login-empleado" className="stack-form">
+            <label>
+              Correo de trabajador
+              <input
+                id="emp-correo"
+                className="input"
+                type="email"
+                placeholder="empleado@empresa.com"
+                required
+              />
+            </label>
+            <label>
+              PIN de acceso (4 dígitos)
+              <input
+                id="emp-pin"
+                className="input"
+                type="password"
+                maxLength={6}
+                placeholder="1234"
+                required
+              />
+            </label>
+            <button type="submit" className="btn btn-block">
+              Consultar Equipos
+            </button>
+          </form>
+
+          <form id="form-licencia-acceso" className="stack-form hidden">
             <label>
               ID de licencia
               <input
@@ -85,14 +139,16 @@ export default function App() {
       <div id="screen-app" className="app-shell hidden">
         <aside className="sidebar">
           <div className="sidebar-top">
-            <div className="sidebar-brand">
-              <div className="brand-logo">
-                <i data-lucide="qr-code"></i>
-              </div>
-              <div>
-                <h2>GhostPass</h2>
-                <small id="admin-badge-name" className="text-muted"></small>
-              </div>
+            <div
+              className="sidebar-brand"
+              style={{ flexDirection: "column", alignItems: "flex-start" }}
+            >
+              <img
+                src="/logo-dark.png"
+                alt="GhostPass"
+                className="brand-logo-img"
+              />
+              <small id="admin-badge-name" className="text-muted"></small>
             </div>
 
             <nav className="sidebar-nav">
@@ -152,6 +208,11 @@ export default function App() {
                 <h2>Dashboard</h2>
                 <p className="text-muted">Resumen operativo en tiempo real</p>
               </div>
+              <GhostMascot
+                estado="tranquilo"
+                size={50}
+                label="GhostPass Activo"
+              />
             </div>
 
             <div className="kpi-grid">
@@ -199,6 +260,20 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            </div>
+            <div
+              id="card-mis-equipos"
+              className="card hidden"
+              style={{ marginTop: "16px" }}
+            >
+              <h3>Mis Equipos Asignados</h3>
+              <p className="text-muted">
+                Herramientas y equipos actualmente bajo tu resguardo
+              </p>
+              <div
+                id="lista-mis-equipos"
+                style={{ marginBottom: "10px" }}
+              ></div>
             </div>
 
             <div className="dashboard-split">
@@ -363,6 +438,11 @@ export default function App() {
                 </table>
               </div>
             </div>
+
+            <div
+              id="grid-activos-empleado"
+              className="empleado-cards-grid hidden"
+            ></div>
 
             <div
               data-subpanel="activos"
