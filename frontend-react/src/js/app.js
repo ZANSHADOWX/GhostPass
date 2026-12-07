@@ -26,6 +26,7 @@ import {
   renderMensajesLista,
   renderReportesTabla,
   getGhostBadgeHtml,
+  fechasAsignacion,
 } from "./ui.js";
 
 let initialized = false;
@@ -333,14 +334,15 @@ export function initGhostPassApp() {
           );
           listaMisEquipos.innerHTML = mios.length
             ? mios
-                .map(
-                  (m) => `
+                .map((m) => {
+                  const fechas = fechasAsignacion(m);
+                  return `
                   <div class="alert-box" style="margin-bottom:8px;">
                     <strong>${m.activos?.nombre || m.activo_nombre || "Equipo"}</strong>
-                    · Entrega: ${m.fecha_asignacion ? new Date(m.fecha_asignacion).toLocaleDateString() : "N/A"}
-                    · Devolución est.: <strong>${m.devolucion_estimada ? new Date(m.devolucion_estimada).toLocaleDateString() : "Sin límite"}</strong>
-                  </div>`,
-                )
+                    · Entrega: ${fechas.inicio ? new Date(fechas.inicio).toLocaleDateString() : "N/A"}
+                    · Devolución est.: <strong>${fechas.finEstimada ? new Date(fechas.finEstimada).toLocaleDateString() : "Sin límite"}</strong>
+                  </div>`;
+                })
                 .join("")
             : '<p class="text-muted">No tienes equipos asignados actualmente.</p>';
         } else {
@@ -725,11 +727,12 @@ export function initGhostPassApp() {
                           ?.nombre ||
                         m.trabajador_nombre ||
                         "Trabajador";
-                      const inicio = fmt(m.fecha_asignacion || m.created_at);
-                      const fin = m.fecha_devolucion
-                        ? fmt(m.fecha_devolucion)
-                        : m.devolucion_estimada
-                          ? `Est. ${fmt(m.devolucion_estimada)}`
+                      const fechas = fechasAsignacion(m);
+                      const inicio = fmt(fechas.inicio);
+                      const fin = fechas.finReal
+                        ? fmt(fechas.finReal)
+                        : fechas.finEstimada
+                          ? `Est. ${fmt(fechas.finEstimada)}`
                           : "En curso";
                       return `<li style="margin-bottom:4px;"><strong>${emp}</strong> · Inicio: ${inicio} → Fin: ${fin} (<em>${m.estado}</em>)</li>`;
                     })
@@ -838,11 +841,12 @@ export function initGhostPassApp() {
                         activosData.find((a) => a.id === m.activo_id)?.nombre ||
                         m.activo_nombre ||
                         "Activo";
-                      const inicio = m.fecha_asignacion
-                        ? new Date(m.fecha_asignacion).toLocaleDateString()
+                      const fechas = fechasAsignacion(m);
+                      const inicio = fechas.inicio
+                        ? new Date(fechas.inicio).toLocaleDateString()
                         : "Sin fecha";
-                      const fin = m.fecha_devolucion
-                        ? new Date(m.fecha_devolucion).toLocaleDateString()
+                      const fin = fechas.finReal
+                        ? new Date(fechas.finReal).toLocaleDateString()
                         : "En posesión";
                       return `<li style="margin-bottom:4px;"><strong>${actNom}</strong> · Inicio: ${inicio} → Fin: ${fin} (<em>${m.estado}</em>)</li>`;
                     })

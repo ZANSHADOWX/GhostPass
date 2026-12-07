@@ -4,6 +4,15 @@ function refreshIcons() {
   }
 }
 
+// Rows from asignaciones use fecha_entrega / devolucion_real (see bd_ghostpass.sql).
+export function fechasAsignacion(asignacion = {}) {
+  return {
+    inicio: asignacion.fecha_entrega || asignacion.created_at || null,
+    finReal: asignacion.devolucion_real || null,
+    finEstimada: asignacion.devolucion_estimada || null,
+  };
+}
+
 export function renderKpis(kpi, fallbackCounts = {}) {
   document.getElementById("kpi-total").textContent =
     kpi.total_activos ?? fallbackCounts.activos ?? 0;
@@ -186,7 +195,7 @@ export function renderHistorialesTables(
           <tr>
             <td>${a.activos?.nombre || a.activo_nombre || a.activo_id || "-"}</td>
             <td>${a.usuarios?.nombre || a.trabajador_nombre || a.trabajador_id || "-"}</td>
-            <td>${formatFecha(a.fecha_asignacion || a.created_at)}</td>
+            <td>${formatFecha(fechasAsignacion(a).inicio)}</td>
             <td>
               <span class="badge ${a.estado === "activa" ? "badge-warn" : "badge-ok"}">${a.estado}</span>
               ${
@@ -214,7 +223,7 @@ export function renderHistorialesTables(
           <tr>
             <td>${a.usuarios?.nombre || a.trabajador_nombre || a.trabajador_id || "-"}</td>
             <td>${a.activos?.nombre || a.activo_nombre || a.activo_id || "-"}</td>
-            <td>${formatFecha(a.fecha_asignacion || a.created_at)}</td>
+            <td>${formatFecha(fechasAsignacion(a).inicio)}</td>
             <td><span class="badge ${a.estado === "activa" ? "badge-warn" : "badge-ok"}">${a.estado}</span></td>
           </tr>
         `,
