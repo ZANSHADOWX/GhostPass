@@ -999,3 +999,87 @@ body.role-empleado .table-wrap:has(#tabla-activos) {
   transform: translateY(-3px);
   border-color: #10b981;
 }
+
+/* ===== REDISEÑO PREMIUM GHOSTPASS (rejilla, fantasmita, empleado, botones) ===== */
+body {
+  position: relative;
+  isolation: isolate;
+  background-color: #050811;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+  background-size: 30px 30px, 30px 30px;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48vh;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 90% 80% at 50% -8%,
+    rgba(0, 240, 255, 0.28),
+    transparent 68%
+  );
+}
+
+@keyframes floatGhost {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.ghost-mascot {
+  animation: floatGhost 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 10px 14px rgba(0, 240, 255, 0.45));
+}
+
+body:not(.role-empleado) .btn.btn-primary {
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    opacity 0.16s ease;
+}
+
+body:not(.role-empleado) .btn.btn-primary:hover {
+  box-shadow:
+    0 0 22px rgba(0, 240, 255, 0.55),
+    0 8px 24px rgba(0, 240, 255, 0.22);
+}
+
+body.role-empleado {
+  --accent: #10b981;
+  --accent-contrast: #04140e;
+  --border: rgba(16, 185, 129, 0.28);
+}
+
+body.role-empleado .card {
+  border-radius: 20px;
+}
+
+body.role-empleado .btn.btn-primary {
+  background: #10b981;
+  color: #04140e;
+  border-color: #10b981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    opacity 0.16s ease;
+}
+
+body.role-empleado .btn.btn-primary:hover {
+  background: #34d399;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+}
